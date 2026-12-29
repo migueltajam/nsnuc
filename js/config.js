@@ -44,7 +44,7 @@ export const ITEM_TYPES = [
   {
     sprite: 'calabaza',
     points: 0,
-    weight: 2.0,
+    weight: 1.7,
     kind: 'bomb',
     colors: COLORS.calabaza
   }
@@ -77,50 +77,45 @@ export const ITEM_TYPES = [
   // Si sobran menos unidades que esto, la calle llega al borde en vez de dejar margen.
   export const SIDE_TOLERANCE = 8;
 
-  // Velocidad exponencial: el tiempo de caída se divide entre 2 cada SPEED_DOUBLING segundos.
-  export const BASE_FALL_TIME = 3.0;
+  // Se parte de la antigua fase 2 para que el inicio ya sea más exigente.
+  export const BASE_FALL_TIME = 2.15;
   export const BASE_SPAWN_INTERVAL = 0.85;
-  export const SPEED_DOUBLING = 60;
+  // La velocidad y la probabilidad de calabaza se duplican cada 120 segundos.
+  export const INITIAL_SPEED_FACTOR = 1.5;
+  export const SPEED_DOUBLING = 120;
   export const MAX_SPEED_FACTOR = 4.5;
+  // Equivale al peso de calabaza de la antigua fase 2 frente a corazones y besos.
+  export const BASE_BOMB_PROBABILITY = 1.7 / (4.8 + 3.2 + 1.7);
+  export const MAX_BOMB_PROBABILITY = 0.60;
 
   export const DIFFICULTY_PHASES = [
     {
       from: 0,
-      fallTime: 2.8,
-      spawnGap: 0.95,
-      bombWeight: 1.3,
+      spawnGap: 0.76,
       bombSpeed: 1.0,
       lifeWeight: 0.20
     },
     {
       from: 30,
-      fallTime: 2.15,
-      spawnGap: 0.78,
-      bombWeight: 1.7,
+      spawnGap: 0.624,
       bombSpeed: 1.05,
       lifeWeight: 0.17
     },
     {
       from: 60,
-      fallTime: 1.60,
-      spawnGap: 0.62,
-      bombWeight: 2.4,
+      spawnGap: 0.496,
       bombSpeed: 1.10,
       lifeWeight: 0.14
     },
     {
       from: 120,
-      fallTime: 1.10,
-      spawnGap: 0.50,
-      bombWeight: 3.4,
+      spawnGap: 0.40,
       bombSpeed: 1.15,
       lifeWeight: 0.10
     },
     {
       from: 180,
-      fallTime: 0.83,
-      spawnGap: 0.42,
-      bombWeight: 4.4,
+      spawnGap: 0.336,
       bombSpeed: 1.20,
       lifeWeight: 0.07
     }

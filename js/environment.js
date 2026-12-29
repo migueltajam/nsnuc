@@ -2369,6 +2369,23 @@ function drawRoofs(g, x0, x1, night) {
 let sideCanvas = null;
 let fgCanvas = null;
 let roofCanvas = null; // buhardillas, chimeneas y ático: se oscurecen solo donde hay dibujo
+let sideCanvasKey = '';
+let sideCanvasSeconds = -Infinity;
+const SIDE_RENDER_INTERVAL = 1 / 30;
+
+function drawSideCanvas(out, fieldX, fieldY, scale, x0, top, left, right, bottom, shakeX, shakeY) {
+  out.save();
+  out.imageSmoothingEnabled = false;
+  out.translate(shakeX, shakeY);
+  out.scale(scale, scale);
+  out.translate(fieldX, fieldY);
+  out.beginPath();
+  out.rect(-left, top, FIELD_W + left + right, bottom - top);
+  out.clip();
+  out.drawImage(sideCanvas, x0, top);
+  out.restore();
+}
+
 export function renderSideBuildings(
   out,
   facade,
@@ -2402,9 +2419,16 @@ export function renderSideBuildings(
   sideCanvas ||= document.createElement('canvas');
   const sw = x1 - x0;
   const sh = bottom - top;
-  if (sideCanvas.width !== sw || sideCanvas.height !== sh) {
+  const resized = sideCanvas.width !== sw || sideCanvas.height !== sh;
+  if (resized) {
     sideCanvas.width = sw;
     sideCanvas.height = sh;
+  }
+  const cacheKey = `${sw}:${sh}:${x0}:${x1}:${top}:${bottom}:${Boolean(facade?.complete && facade.naturalWidth)}`;
+  if (!resized && cacheKey === sideCanvasKey &&
+      seconds >= sideCanvasSeconds && seconds - sideCanvasSeconds < SIDE_RENDER_INTERVAL) {
+    drawSideCanvas(out, fieldX, fieldY, scale, x0, top, left, right, bottom, shakeX, shakeY);
+    return;
   }
   const ctx = sideCanvas.getContext('2d');
   fgCanvas ||= document.createElement('canvas');
@@ -2565,15 +2589,7 @@ export function renderSideBuildings(
 
   ctx.restore();
 
-  // Lo pintado se lleva a la pantalla de una sola vez, recortado donde termina la calle
-  out.save();
-  out.imageSmoothingEnabled = false;
-  out.translate(shakeX, shakeY);
-  out.scale(scale, scale);
-  out.translate(fieldX, fieldY);
-  out.beginPath();
-  out.rect(-left, top, FIELD_W + left + right, bottom - top);
-  out.clip();
-  out.drawImage(sideCanvas, x0, top);
-  out.restore();
+  sideCanvasKey = cacheKey;
+  sideCanvasSeconds = seconds;
+  drawSideCanvas(out, fieldX, fieldY, scale, x0, top, left, right, bottom, shakeX, shakeY);
 }

@@ -2,7 +2,8 @@ import {
   OUTLINE, SKY_TOP, ROAD, MARGIN, clamp, rand, vibrate,
   ITEM_TYPES, START_LIVES, MAX_LIVES, BEST_KEY, ITEM_R, LEVEL_TIME,
   FIELD_W, FIELD_H, GROUND_Y, BASKET_Y, BASKET_W, BASKET_CX, SPAWN_Y, MAX_TOP_CROP, MAX_SIDE_EXTEND, MAX_SIDE_UNITS, SIDE_TOLERANCE,
-  BASE_FALL_TIME, BASE_SPAWN_INTERVAL, SPEED_DOUBLING, MAX_SPEED_FACTOR, DIFFICULTY_PHASES
+  BASE_FALL_TIME, BASE_BOMB_PROBABILITY, MAX_BOMB_PROBABILITY,
+  INITIAL_SPEED_FACTOR, SPEED_DOUBLING, MAX_SPEED_FACTOR, DIFFICULTY_PHASES
 } from './config.js';
 import { ART, sprites, player, drawText } from './sprites.js';
 import { ui, showScreen, updateHud, updateCombo, bumpScore, ensureNickname,
@@ -119,7 +120,7 @@ facade.onload = () => {
   function resize() {
     const relX = LW ? (paddle.x - fieldX) / FIELD_W : 0.5;
     // Resolución real del móvil (hasta 3x): con escala fraccional los píxeles quedan uniformes.
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bounds = canvas.getBoundingClientRect();
     canvas.width = Math.max(1, Math.round(bounds.width * dpr));
     canvas.height = Math.max(1, Math.round(bounds.height * dpr));
@@ -463,31 +464,36 @@ facade.onload = () => {
     return currentDifficulty().spawnGap;
   }
 
-  function fallSpeed(spawnY, type) {
-    const phase = currentDifficulty();
-
-    const speed = (paddle.y - spawnY) / phase.fallTime;
-
-    return speed * (
-      type.kind === 'bomb' ? phase.bombSpeed : 1
+  function speedFactor() {
+    return Math.min(
+      INITIAL_SPEED_FACTOR * 2 ** (elapsed / SPEED_DOUBLING),
+      MAX_SPEED_FACTOR
     );
+  }
+
+  function fallSpeed(spawnY, type) {
+    const bombFactor = type.kind === 'bomb' ? currentDifficulty().bombSpeed : 1;
+    const multiplier = Math.min(speedFactor() * bombFactor, MAX_SPEED_FACTOR);
+    return (paddle.y - spawnY) / BASE_FALL_TIME * multiplier;
   }
 
   
   function pickType() {
     const phase = currentDifficulty();
-
-    const weights = ITEM_TYPES.map((type) => {
-      if (type.kind === 'bomb') {
-        return phase.bombWeight;
-      }
-
-      if (type.kind === 'life') {
-        return lives < MAX_LIVES ? phase.lifeWeight : 0;
-      }
-
-      return type.weight;
-    });
+    const lifeWeight = lives < MAX_LIVES ? phase.lifeWeight : 0;
+    const bombProbability = Math.min(
+      BASE_BOMB_PROBABILITY * speedFactor(),
+      MAX_BOMB_PROBABILITY
+    );
+    const nonBombWeight = ITEM_TYPES.reduce((total, type) => {
+      if (type.kind === 'bomb') return total;
+      return total + (type.kind === 'life' ? lifeWeight : type.weight);
+    }, 0);
+    const bombWeight = bombProbability / (1 - bombProbability) * nonBombWeight;
+    const weights = ITEM_TYPES.map((type) => (
+      type.kind === 'bomb' ? bombWeight :
+        type.kind === 'life' ? lifeWeight : type.weight
+    ));
 
     let roll = Math.random() *
       weights.reduce((total, weight) => total + weight, 0);
